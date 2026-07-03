@@ -1,0 +1,259 @@
+:root {
+  --bg: #070611;
+  --bg-2: #0d0b1d;
+  --panel: #120f25;
+  --ink: #e9e5ff;
+  --ink-dim: #aaa4d6;
+  --muted: #6c6794;
+  --violet: #a78bfa;
+  --violet-soft: #c4b5fd;
+  --cyan: #5eead4;
+  --line: rgba(167, 139, 250, 0.22);
+  --line-soft: rgba(167, 139, 250, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Jost", sans-serif;
+  background:
+    radial-gradient(1000px 600px at 50% -10%, rgba(167, 139, 250, 0.18), rgba(7, 6, 17, 0) 55%),
+    radial-gradient(900px 500px at 100% 100%, rgba(94, 234, 212, 0.08), rgba(7, 6, 17, 0) 60%),
+    var(--bg);
+}
+
+.hero {
+  text-align: center;
+  padding: 52px 20px 24px;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 16px;
+  color: var(--cyan);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.hero h1 {
+  margin: 0;
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(2.1rem, 6vw, 3.3rem);
+  letter-spacing: 0.04em;
+}
+
+.hero p {
+  margin: 10px auto 0;
+  max-width: 720px;
+  color: var(--ink-dim);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 14px;
+  padding: 0 16px 24px;
+}
+
+.panel {
+  background: linear-gradient(180deg, rgba(167, 139, 250, 0.06), rgba(167, 139, 250, 0) 35%), var(--panel);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+h2,
+h3,
+h4 {
+  font-family: "Cormorant Garamond", serif;
+  margin-top: 0;
+}
+
+.muted {
+  color: var(--ink-dim);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+input[type="file"] {
+  width: 100%;
+  margin: 8px 0;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+button,
+a {
+  color: var(--ink);
+}
+
+button,
+.row a {
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  padding: 8px 10px;
+  font: inherit;
+}
+
+button:hover,
+.row a:hover {
+  border-color: var(--violet);
+  color: var(--violet-soft);
+}
+
+.sessions {
+  margin-top: 8px;
+  display: grid;
+  gap: 8px;
+  max-height: 56vh;
+  overflow: auto;
+}
+
+.session {
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 8px;
+  cursor: pointer;
+  background: var(--bg-2);
+}
+
+.session.active {
+  border-color: var(--violet);
+}
+
+.session .title {
+  font-weight: 500;
+}
+
+.session .meta {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.empty {
+  min-height: 320px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.kpis {
+  margin: 12px 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.kpi {
+  border: 1px solid var(--line-soft);
+  border-radius: 7px;
+  padding: 10px;
+  background: var(--bg-2);
+}
+
+.kpi .label {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.kpi .value {
+  margin-top: 5px;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.encounters {
+  display: grid;
+  gap: 8px;
+}
+
+.encounter {
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 9px;
+  background: var(--bg-2);
+  cursor: pointer;
+}
+
+.encounter.active {
+  border-color: var(--violet);
+}
+
+.enc-meta {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.detail {
+  margin-top: 12px;
+  border-top: 1px solid var(--line-soft);
+  padding-top: 12px;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--line-soft);
+  padding: 7px;
+  text-align: left;
+  font-size: 0.92rem;
+}
+
+.kill {
+  color: var(--cyan);
+}
+
+.wipe {
+  color: #ff9d9d;
+}
+
+.list {
+  margin: 8px 0 12px;
+  padding-left: 18px;
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}

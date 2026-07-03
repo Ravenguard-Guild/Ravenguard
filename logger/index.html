@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ravenguard Logger</title>
+<meta name="description" content="Ravenguard Logger - raid session and encounter breakdowns." />
+<link rel="icon" type="image/png" href="../images/logo/ravenguard.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/logger.css" />
+</head>
+<body>
+<header class="hero">
+  <a class="back-link" href="../index.html">Back to Ravenguard</a>
+  <h1>Ravenguard Logger</h1>
+  <p>Upload report JSON files or load hosted data. Drill into raid sessions and boss encounters.</p>
+</header>
+
+<main class="layout">
+  <aside class="panel sidebar">
+    <h2>Load Reports</h2>
+    <p class="muted">Upload analyzer JSON files from your logger exports.</p>
+    <input id="fileInput" type="file" accept="application/json,.json" multiple />
+
+    <div class="row">
+      <button id="clearBtn" type="button">Clear</button>
+      <button id="reloadBtn" type="button">Load Hosted</button>
+    </div>
+
+    <p class="muted small">Hosted mode expects logger/data/index.json and logger/data/reports/*.json.</p>
+
+    <h3>Sessions</h3>
+    <div id="sessions" class="sessions"></div>
+  </aside>
+
+  <section class="panel content">
+    <div id="emptyState" class="empty">
+      <h2>No report loaded</h2>
+      <p>Upload JSON exports from the logger to begin.</p>
+    </div>
+
+    <div id="reportView" hidden>
+      <div class="head">
+        <div>
+          <h2 id="reportTitle"></h2>
+          <p id="reportMeta" class="muted"></p>
+        </div>
+        <div class="row">
+          <a id="wclLink" href="#" target="_blank" rel="noopener" hidden>Open Warcraft Logs</a>
+          <button id="copyLinkBtn" type="button">Copy Share Link</button>
+        </div>
+      </div>
+
+      <div id="kpis" class="kpis"></div>
+
+      <h3>Encounter Breakdown</h3>
+      <div id="encounters" class="encounters"></div>
+
+      <div id="encounterDetail" class="detail" hidden>
+        <h3 id="encounterTitle"></h3>
+        <p id="encounterMeta" class="muted"></p>
+
+        <div class="detail-grid">
+          <div>
+            <h4>Pull Timeline</h4>
+            <table>
+              <thead>
+                <tr>
+                  <th>Pull</th>
+                  <th>Result</th>
+                  <th>Duration</th>
+                  <th>Wipe %</th>
+                </tr>
+              </thead>
+              <tbody id="pullRows"></tbody>
+            </table>
+          </div>
+
+          <div>
+            <h4>Top Deaths</h4>
+            <ul id="topDeaths" class="list"></ul>
+
+            <h4>Top Death Abilities</h4>
+            <ul id="topAbilities" class="list"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="assets/logger.js"></script>
+</body>
+</html>
