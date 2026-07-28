@@ -1,8 +1,14 @@
 (function () {
+  var WCL_BACKEND = "http://localhost:3000";
+  var WCL_API = "https://www.warcraftlogs.com/api/v2/client";
+
   var state = {
     reports: [],
     selectedReportId: null,
     selectedEncounter: null,
+    selectedFight: null,
+    wclAccessToken: null,
+    allFights: [],
   };
 
   var nodes = {
@@ -16,7 +22,6 @@
     reportMeta: document.getElementById("reportMeta"),
     wclLink: document.getElementById("wclLink"),
     copyLinkBtn: document.getElementById("copyLinkBtn"),
-    kpis: document.getElementById("kpis"),
     encounters: document.getElementById("encounters"),
     encounterDetail: document.getElementById("encounterDetail"),
     encounterTitle: document.getElementById("encounterTitle"),
@@ -24,6 +29,16 @@
     pullRows: document.getElementById("pullRows"),
     topDeaths: document.getElementById("topDeaths"),
     topAbilities: document.getElementById("topAbilities"),
+    playersTableBody: document.getElementById("playersTableBody"),
+    encountersTab: document.getElementById("encounters-tab"),
+    playersTab: document.getElementById("players-tab"),
+    encounterModal: document.getElementById("encounterModal"),
+    modalBossName: document.getElementById("modalBossName"),
+    encountersList: document.getElementById("encountersList"),
+    authWclBtn: document.getElementById("authWclBtn"),
+    wclUrlInput: document.getElementById("wclUrlInput"),
+    fetchWclBtn: document.getElementById("fetchWclBtn"),
+    wclCommand: document.getElementById("wclCommand"),
   };
 
   function esc(v) {
@@ -184,107 +199,169 @@
     });
   }
 
-  function renderKpis(report) {
-    var entries = [
-      ["Encounters", report.kpis.encounters],
-      ["Pulls", report.kpis.pulls],
-      ["Kills", report.kpis.kills],
-      ["Wipes", report.kpis.wipes],
-      ["Deaths", report.kpis.deaths],
-      ["Healthstones", report.kpis.healthstones],
-      ["Health Pots", report.kpis.healthpots],
-      ["DPS Pots", report.kpis.dpspots],
-    ];
-
-    nodes.kpis.innerHTML = entries
-      .map(function (it) {
-        return '<div class="kpi"><div class="label">' + esc(it[0]) + '</div><div class="value">' + it[1] + "</div></div>";
-      })
-      .join("");
-  }
-
-  function renderEncounters(report) {
-    nodes.encounters.innerHTML = "";
-    if (!report.encounters.length) {
-      nodes.encounters.innerHTML = '<p class="muted">No encounter data.</p>';
-      nodes.encounterDetail.hidden = true;
-      return;
-    }
-
-    if (!state.selectedEncounter) {
-      state.selectedEncounter = report.encounters[0].boss;
-    }
-
-    report.encounters.forEach(function (enc) {
-      var card = document.createElement("div");
-      card.className = "encounter" + (enc.boss === state.selectedEncounter ? " active" : "");
-      var best = enc.best_wipe_remaining_pct === null || enc.best_wipe_remaining_pct === undefined
-        ? "-"
-        : enc.best_wipe_remaining_pct.toFixed(1) + "%";
-      card.innerHTML =
-        '<div class="title">' +
-        esc(enc.boss) +
-        "</div>" +
-        '<div class="enc-meta">' +
-        enc.kills +
-        " kills | " +
-        enc.wipes +
-        " wipes | best wipe " +
-        best +
-        "</div>";
-      card.addEventListener("click", function () {
-        state.selectedEncounter = enc.boss;
-        render();
-      });
-      nodes.encounters.appendChild(card);
-    });
-
-    var chosen = report.encounters.find(function (x) {
-      return x.boss === state.selectedEncounter;
-    });
-
-    if (!chosen) {
-      nodes.encounterDetail.hidden = true;
-      return;
-    }
-
-    nodes.encounterDetail.hidden = false;
-    nodes.encounterTitle.textContent = chosen.boss;
-    nodes.encounterMeta.textContent =
-      chosen.total_pulls + " pulls | " + chosen.kills + " kills | " + chosen.wipes + " wipes | total " + Number(chosen.total_time_min || 0).toFixed(1) + "m";
-
-    nodes.pullRows.innerHTML = (chosen.pulls || [])
-      .map(function (p, idx) {
-        var result = p.result === "kill" ? '<span class="kill">Kill</span>' : '<span class="wipe">Wipe</span>';
-        var wipe = p.wipe_remaining_pct === null || p.wipe_remaining_pct === undefined ? "-" : p.wipe_remaining_pct.toFixed(1) + "%";
+  function renderPlayersTable(report) {
+    nodes.playersTableBody.innerHTML = (report.players || [])
+      .map(function (p) {
         return (
           "<tr>" +
-          "<td>" +
-          (idx + 1) +
-          "</td>" +
-          "<td>" +
-          result +
-          "</td>" +
-          "<td>" +
-          Number(p.duration_s || 0).toFixed(1) +
-          "s</td>" +
-          "<td>" +
-          wipe +
-          "</td>" +
+          "<td>" + esc(p.name) + "</td>" +
+          "<td>" + (p.deaths || 0) + "</td>" +
+          "<td>" + (p.used_health_pot || 0) + "</td>" +
+          "<td>" + (p.used_healthstone || 0) + "</td>" +
+          "<td>" + (p.used_dps_pot || 0) + "</td>" +
           "</tr>"
         );
       })
       .join("");
+  }
 
-    var topDeaths = chosen.top_deaths || [];
-    nodes.topDeaths.innerHTML = topDeaths.length
-      ? topDeaths.map(function (d) { return "<li>" + esc(d.name) + " (" + d.count + ")</li>"; }).join("")
-      : "<li class='muted'>No death ranking for this encounter yet.</li>";
+  function getProgressColor(percent) {
+    if (percent >= 90) return "#a78bfa"; // purple - very close
+    if (percent >= 60) return "#60a5fa"; // blue - close
+    return "#6b7280"; // grey - low
+  }
 
-    var topAbilities = chosen.top_death_abilities || [];
-    nodes.topAbilities.innerHTML = topAbilities.length
-      ? topAbilities.map(function (a) { return "<li>" + esc(a.ability) + " (" + a.count + ")</li>"; }).join("")
-      : "<li class='muted'>No death ability ranking for this encounter yet.</li>";
+  function toggleEncounterDetails(boss, clickedCard) {
+    var existingDetails = clickedCard.nextElementSibling;
+    if (existingDetails && existingDetails.classList.contains("encounter-details")) {
+      existingDetails.remove();
+      return;
+    }
+
+    // Remove other open details
+    document.querySelectorAll(".encounter-details").forEach(function (d) {
+      d.remove();
+    });
+
+    var fightsForBoss = state.allFights.filter(function (f) {
+      return f.name === boss;
+    });
+
+    var detailsDiv = document.createElement("div");
+    detailsDiv.className = "encounter-details";
+
+    detailsDiv.innerHTML = fightsForBoss
+      .map(function (f, idx) {
+        var duration = f.duration_s ? (f.duration_s / 60).toFixed(1) + "m" : "-";
+        var percent = f.boss_percent || 0;
+        var isKill = f.kill;
+        var color = getProgressColor(percent);
+
+        var leftContent = isKill
+          ? '<div class="pull-status kill">✓</div>'
+          : '<div class="pull-progress" style="color: ' +
+            color +
+            '"><strong>' +
+            percent.toFixed(0) +
+            '%</strong><div class="pull-phase">P1</div></div>';
+
+        return (
+          '<div class="pull-card" data-fight-id="' +
+          f.id +
+          '">' +
+          '<div class="pull-left">' +
+          leftContent +
+          "</div>" +
+          '<div class="pull-right">' +
+          '<div class="pull-number">Pull #' +
+          (idx + 1) +
+          " - " +
+          duration +
+          "</div>" +
+          '<div class="pull-time">8:38 PM</div>' +
+          "</div>" +
+          "</div>"
+        );
+      })
+      .join("");
+
+    clickedCard.parentNode.insertBefore(detailsDiv, clickedCard.nextSibling);
+
+    document.querySelectorAll(".pull-card").forEach(function (card) {
+      card.addEventListener("click", function () {
+        var fightId = this.getAttribute("data-fight-id");
+        var fight = state.allFights.find(function (f) {
+          return f.id == fightId;
+        });
+        if (fight) {
+          state.selectedFight = fight;
+          state.selectedEncounter = boss;
+          renderEncounterDetail(fight, boss);
+        }
+      });
+    });
+  }
+
+  function renderEncounterDetail(fight, boss) {
+    nodes.encounterDetail.hidden = false;
+    nodes.encounterTitle.textContent = boss + " - Pull #X";
+    nodes.encounterMeta.textContent =
+      (fight.duration_s ? (fight.duration_s / 60).toFixed(1) + "m" : "-") +
+      " | " +
+      (fight.kill ? "✓ Kill" : "× Wipe @ " + (fight.boss_percent ? fight.boss_percent.toFixed(1) + "%" : "?"));
+
+    // Placeholder for more detailed stats
+    nodes.pullRows.innerHTML = '<tr><td colspan="4" class="muted">Fight details coming soon</td></tr>';
+    nodes.topDeaths.innerHTML = '<li class="muted">Death data coming soon</li>';
+    nodes.topAbilities.innerHTML = '<li class="muted">Ability data coming soon</li>';
+  }
+
+  function renderEncounters(report) {
+    nodes.encounters.innerHTML = "";
+    state.allFights = report.fights || [];
+
+    // Filter encounters to only known raids
+    var knownEncounters = (report.encounters || []).filter(function (enc) {
+      return RAID_MAPPING[enc.boss];
+    });
+
+    if (!knownEncounters.length) {
+      nodes.encounters.innerHTML = '<p class="muted">No known encounters.</p>';
+      nodes.encounterDetail.hidden = true;
+      return;
+    }
+
+    // Group by raid
+    var raidGroups = {};
+    knownEncounters.forEach(function (enc) {
+      var raidName = RAID_MAPPING[enc.boss];
+      if (!raidGroups[raidName]) raidGroups[raidName] = [];
+      raidGroups[raidName].push(enc);
+    });
+
+    // Render grouped encounters
+    Object.keys(raidGroups).forEach(function (raidName) {
+      var header = document.createElement("div");
+      header.className = "raid-header";
+      header.textContent = raidName;
+      nodes.encounters.appendChild(header);
+
+      raidGroups[raidName].forEach(function (enc) {
+        var card = document.createElement("div");
+        card.className = "encounter" + (enc.boss === state.selectedEncounter ? " active" : "");
+        var icon = BOSS_ICONS[enc.boss] || "🐉";
+        card.innerHTML =
+          '<div class="encounter-icon">' +
+          icon +
+          "</div>" +
+          '<div class="encounter-info">' +
+          '<div class="title">' +
+          esc(enc.boss) +
+          "</div>" +
+          '<div class="enc-meta">' +
+          enc.kills +
+          " K | " +
+          enc.wipes +
+          " W</div>" +
+          "</div>";
+        card.addEventListener("click", function () {
+          toggleEncounterDetails(enc.boss, this);
+        });
+        nodes.encounters.appendChild(card);
+      });
+    });
+
+    nodes.encounterDetail.hidden = true;
   }
 
   function renderReportPanel() {
@@ -313,8 +390,8 @@
       nodes.wclLink.hidden = true;
     }
 
-    renderKpis(report);
     renderEncounters(report);
+    renderPlayersTable(report);
   }
 
   function render() {
@@ -410,6 +487,147 @@
       });
   }
 
+  function startOAuthFlow() {
+    nodes.wclCommand.textContent = "Redirecting to WCL...";
+    fetch(WCL_BACKEND + "/api/wcl/auth")
+      .then(function (res) {
+        return res.json();
+      })
+      .then(function (data) {
+        window.location.href = data.authUrl;
+      })
+      .catch(function (err) {
+        nodes.wclCommand.textContent = "Error: " + err.message;
+      });
+  }
+
+  function handleOAuthCallback() {
+    var params = new URLSearchParams(window.location.search);
+    var token = params.get("token");
+
+    if (token) {
+      state.wclAccessToken = token;
+      window.history.replaceState({}, document.title, window.location.pathname);
+      nodes.wclCommand.textContent = "✓ Authenticated! Paste a WCL link and click Fetch.";
+    }
+  }
+
+  function extractWclCode(input) {
+    var match = input.match(/reports\/([a-zA-Z0-9]+)/);
+    return match ? match[1] : ((/^[a-zA-Z0-9]+$/.test(input.trim())) ? input.trim() : null);
+  }
+
+  function fetchWclReport(code) {
+    var query = `
+      query {
+        reportData {
+          report(code: "${code}") {
+            title
+            zone { name }
+            startTime
+            endTime
+            fights {
+              id
+              name
+              kill
+            }
+          }
+        }
+      }
+    `;
+
+    return fetch(WCL_API, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + state.wclAccessToken,
+      },
+      body: JSON.stringify({ query: query }),
+    })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) {
+            var errorMsg = "HTTP " + res.status;
+            if (data.errors) {
+              errorMsg = data.errors.map(function (e) { return e.message; }).join("; ");
+            }
+            throw new Error(errorMsg);
+          }
+          return data;
+        });
+      })
+      .then(function (data) {
+        if (data.errors) {
+          throw new Error(data.errors.map(function (e) {
+            return e.message;
+          }).join("; "));
+        }
+        if (!data.data || !data.data.reportData || !data.data.reportData.report) {
+          throw new Error("Invalid report data");
+        }
+        return data.data.reportData.report;
+      });
+  }
+
+  function normalizeWclReport(wclData, code) {
+    var meta = {
+      title: wclData.title || "WCL Report",
+      code: code,
+      url: "https://www.warcraftlogs.com/reports/" + code,
+      zone: wclData.zone ? wclData.zone.name : "Unknown",
+      start: wclData.startTime ? new Date(wclData.startTime).toISOString().split("T")[0] : "Unknown",
+      owner: "Warcraft Logs"
+    };
+
+    var fights = (wclData.fights || []).map(function (f) {
+      return {
+        id: f.id,
+        name: f.name || "Unknown",
+        duration_s: 0,
+        kill: f.kill || false,
+        boss_percent: f.kill ? null : null,
+      };
+    });
+
+    return {
+      report_meta: meta,
+      players: [],
+      fights: fights,
+    };
+  }
+
+  function handleWclInput() {
+    var input = nodes.wclUrlInput.value.trim();
+    if (!input) {
+      nodes.wclCommand.textContent = "";
+      return;
+    }
+
+    if (!state.wclAccessToken) {
+      nodes.wclCommand.textContent = "Click 'Authenticate' first to authorize WCL access.";
+      return;
+    }
+
+    var code = extractWclCode(input);
+    if (!code) {
+      nodes.wclCommand.textContent = "Invalid WCL link or code";
+      return;
+    }
+
+    nodes.wclCommand.textContent = "Fetching report...";
+
+    fetchWclReport(code)
+      .then(function (wclData) {
+        var normalized = normalizeWclReport(wclData, code);
+        addReport(normalized, "WCL: " + wclData.title, null);
+        nodes.wclCommand.textContent = "Report loaded";
+      })
+      .catch(function (err) {
+        nodes.wclCommand.textContent = "Error: " + err.message;
+        console.error("WCL fetch error:", err);
+      });
+  }
+
   nodes.fileInput.addEventListener("change", function (e) {
     loadFiles(e.target.files);
   });
@@ -417,12 +635,34 @@
     state.reports = [];
     state.selectedReportId = null;
     state.selectedEncounter = null;
+    nodes.wclUrlInput.value = "";
+    nodes.wclCommand.textContent = "";
     render();
   });
   nodes.reloadBtn.addEventListener("click", function () {
     loadHosted();
   });
   nodes.copyLinkBtn.addEventListener("click", copyShareLink);
+  nodes.authWclBtn.addEventListener("click", startOAuthFlow);
+  nodes.fetchWclBtn.addEventListener("click", handleWclInput);
+
+  // Tab switching
+  document.querySelectorAll(".tab-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var tabName = this.getAttribute("data-tab");
+      document.querySelectorAll(".tab-btn").forEach(function (b) {
+        b.classList.remove("active");
+      });
+      document.querySelectorAll(".tab-content").forEach(function (t) {
+        t.classList.remove("active");
+      });
+      this.classList.add("active");
+      document.getElementById(tabName + "-tab").classList.add("active");
+    });
+  });
+
+
+  handleOAuthCallback();
 
   loadFromQuery().then(function () {
     if (!state.reports.length) loadHosted();

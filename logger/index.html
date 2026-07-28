@@ -19,10 +19,18 @@
 </header>
 
 <main class="layout">
-  <aside class="panel sidebar">
+  <aside class="panel sidebar" style="position: relative;">
     <h2>Load Reports</h2>
     <p class="muted">Upload analyzer JSON files from your logger exports.</p>
     <input id="fileInput" type="file" accept="application/json,.json" multiple />
+
+    <h3>Warcraft Logs Link</h3>
+    <button id="authWclBtn" type="button" style="width: 100%; margin-bottom: 8px;">Authenticate with WCL</button>
+    <div style="display: flex; gap: 8px; margin: 8px 0;">
+      <input id="wclUrlInput" type="text" placeholder="Post link here" style="padding: 10px; font-size: 14px; flex: 1;" />
+      <button id="fetchWclBtn" type="button" style="padding: 8px 12px;">Fetch</button>
+    </div>
+    <div id="wclCommand" style="margin-top: 8px; padding: 10px; background: rgba(167, 139, 250, 0.08); border-radius: 6px; border: 1px solid var(--line-soft); min-height: 24px; font-size: 0.9rem;"></div>
 
     <div class="row">
       <button id="clearBtn" type="button">Clear</button>
@@ -33,6 +41,16 @@
 
     <h3>Sessions</h3>
     <div id="sessions" class="sessions"></div>
+
+    <div id="encounterModal" class="modal" hidden>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="modalBossName"></h3>
+          <button class="modal-close">&times;</button>
+        </div>
+        <div id="encountersList" class="encounters-list"></div>
+      </div>
+    </div>
   </aside>
 
   <section class="panel content">
@@ -42,7 +60,7 @@
     </div>
 
     <div id="reportView" hidden>
-      <div class="head">
+      <div class="report-head">
         <div>
           <h2 id="reportTitle"></h2>
           <p id="reportMeta" class="muted"></p>
@@ -53,15 +71,18 @@
         </div>
       </div>
 
-      <div id="kpis" class="kpis"></div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="encounters">Encounters</button>
+        <button class="tab-btn" data-tab="players">Players</button>
+      </div>
 
-      <h3>Encounter Breakdown</h3>
-      <div id="encounters" class="encounters"></div>
+      <div id="encounters-tab" class="tab-content active">
+        <div id="encounters" class="encounters"></div>
+      </div>
 
       <div id="encounterDetail" class="detail" hidden>
         <h3 id="encounterTitle"></h3>
         <p id="encounterMeta" class="muted"></p>
-
         <div class="detail-grid">
           <div>
             <h4>Pull Timeline</h4>
@@ -77,20 +98,34 @@
               <tbody id="pullRows"></tbody>
             </table>
           </div>
-
           <div>
             <h4>Top Deaths</h4>
             <ul id="topDeaths" class="list"></ul>
-
             <h4>Top Death Abilities</h4>
             <ul id="topAbilities" class="list"></ul>
           </div>
         </div>
       </div>
+
+      <div id="players-tab" class="tab-content" hidden>
+        <table class="players-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Deaths</th>
+              <th>Health Pots</th>
+              <th>Healthstones</th>
+              <th>DPS Pots</th>
+            </tr>
+          </thead>
+          <tbody id="playersTableBody"></tbody>
+        </table>
+      </div>
     </div>
   </section>
 </main>
 
+<script src="assets/raids.js"></script>
 <script src="assets/logger.js"></script>
 </body>
 </html>

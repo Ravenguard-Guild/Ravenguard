@@ -1,12 +1,25 @@
-### Windows
-# Windows thumbnail cache files
+﻿# Environment variables (NEVER commit secrets!)
+.env
+.env.local
+.env.*.local
+
+# Node dependencies
+node_modules/
+package-lock.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
 Thumbs.db
 
-# Folder config file
-[Dd]esktop.ini
+# IDE
+.vscode/
+.idea/
+*.swp
 
-# Recycle Bin used on file shares
-$RECYCLE.BIN/
-
-# Windows shortcuts
-*.lnk
+# Temp files
+*.tmp
+test-report.json
