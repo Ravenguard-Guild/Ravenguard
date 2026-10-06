@@ -42,23 +42,30 @@ var seasons = [
 		id: "mn2",
 		label: "Midnight S2",
 		raids: [
-			/* Next season's tier — RIO drives the count/bar automatically; the 8 boss
-         entries below are placeholders for the manual fallback (names not shown on
-         the card, so fill them in whenever the tier details are known). */
+			/* RIO drives the count/bar automatically; the per-boss states below are the
+         manual fallback and the expandable boss list (synced with RIO 2026-10-06). */
 			{
 				raid: "The Venomous Abyss",
 				rioKey: "the-venomous-abyss",
 				bosses: [
-					{ name: "Boss 1", cleared: "none" },
-					{ name: "Boss 2", cleared: "none" },
-					{ name: "Boss 3", cleared: "none" },
-					{ name: "Boss 4", cleared: "none" },
-					{ name: "Boss 5", cleared: "none" },
-					{ name: "Boss 6", cleared: "none" },
-					{ name: "Boss 7", cleared: "none" },
-					{ name: "Boss 8", cleared: "none" },
+					{ name: "Nek'zali the Soulcoiler", cleared: "heroic" },
+					{ name: "Entombed Sentinels", cleared: "heroic" },
+					{ name: "The Lost Explorers", cleared: "heroic" },
+					{ name: "Vashnik the Malignant", cleared: "heroic" },
+					{ name: "Sszorak", cleared: "heroic" },
+					{ name: "The Twin Fangs", cleared: "heroic" },
+					{ name: "The Coiled Altar", cleared: "heroic" },
+					{ name: "Ula'tek", cleared: "normal" },
 				],
 			},
+			{
+				raid: "The Tidebound Grotto",
+				rioKey: "the-tidebound-grotto",
+				bosses: [{ name: "Nymrissa Wavecaller", cleared: "none" }],
+			},
+			/* Patch 12.1.5 (Oct 13, 2026) single-boss raid. Add its `rioKey` once
+         Raider.IO lists it in the static data. */
+			{ raid: "The Unbinding of Kith'ix", bosses: [{ name: "Kith'ix", cleared: "none" }] },
 		],
 	},
 ];
@@ -82,6 +89,7 @@ function summarise(b) {
 			return x.cleared !== "none";
 		}).length;
 	if (nH === t) return { cls: "done", diff: "Heroic", count: t + "/" + t, pct: 100 };
+	if (nH > 0) return { cls: "prog", diff: "Heroic", count: nH + "/" + t, pct: Math.round((nH / t) * 100) };
 	if (nA > 0) return { cls: "prog", diff: "Normal", count: nA + "/" + t, pct: Math.round((nA / t) * 100) };
 	return { cls: "pending", diff: "Not started", count: "0/" + t, pct: 0 };
 }
@@ -92,10 +100,12 @@ function summariseRio(p) {
 	var m = p.mythic_bosses_killed || 0,
 		hi = Math.max(p.heroic_bosses_killed || 0, m),
 		any = Math.max(p.normal_bosses_killed || 0, hi);
-	var diff = m > 0 ? "Mythic" : hi > 0 ? "Heroic" : "Normal";
+	/* Count at the highest difficulty reached, matching RIO's "7/8 H" summary. */
+	var diff = m > 0 ? "Mythic" : hi > 0 ? "Heroic" : "Normal",
+		n = m > 0 ? m : hi > 0 ? hi : any;
 	if (m === t) return { cls: "done", diff: "Mythic", count: t + "/" + t, pct: 100 };
 	if (hi === t) return { cls: "done", diff: "Heroic", count: t + "/" + t, pct: 100 };
-	if (any > 0) return { cls: "prog", diff: diff, count: any + "/" + t, pct: Math.round((any / t) * 100) };
+	if (n > 0) return { cls: "prog", diff: diff, count: n + "/" + t, pct: Math.round((n / t) * 100) };
 	return { cls: "pending", diff: "Not started", count: "0/" + t, pct: 0 };
 }
 /* Prefer live RIO data for a raid when available; otherwise use the manual list. */
@@ -108,19 +118,9 @@ function summariseFor(rd, rioMap) {
 }
 var rioData = null,
 	activeSeason = null;
-/* Default to the most recent season with any manual progress, else the first. */
+/* Default to the current (latest) season. */
 function defaultSeason() {
-	for (var i = seasons.length - 1; i >= 0; i--) {
-		if (
-			seasons[i].raids.some(function (rd) {
-				return rd.bosses.some(function (b) {
-					return b.cleared !== "none";
-				});
-			})
-		)
-			return seasons[i];
-	}
-	return seasons[0];
+	return seasons[seasons.length - 1];
 }
 function renderRaids() {
 	var h = document.getElementById("midnight-raids"),
