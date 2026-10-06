@@ -42,6 +42,9 @@
     text-shadow:0 0 26px rgba(167,139,250,0.65), 0 0 60px rgba(167,139,250,0.3); }
   .realm{ margin-top:16px; font-size:.78rem; letter-spacing:.32em; text-transform:uppercase; color:var(--ink-dim); }
   .realm .sep{ color:var(--violet); margin:0 .55em; }
+  .raid-night{ display:inline-block; margin-top:18px; padding:8px 18px; border:1px solid var(--line); border-radius:999px; font-size:.78rem; letter-spacing:.14em; text-transform:uppercase; color:var(--ink); background:rgba(13,11,29,0.6); }
+  .raid-night .rn-label{ color:var(--cyan); margin-right:.6em; }
+  .raid-night .rn-tz{ color:var(--muted); font-size:.62rem; margin-left:.4em; }
   .tagline{ margin:26px auto 0; max-width:580px; font-size:1.28rem; font-family:"Cormorant Garamond",serif; font-style:italic; color:var(--ink-dim); }
   .rule{ width:120px; height:1px; margin:40px auto 0; background:linear-gradient(90deg,transparent,var(--violet),transparent); position:relative; }
   .rule::before{ content:"\2726"; position:absolute; top:-10px; left:50%; transform:translateX(-50%); color:var(--violet); font-size:.8rem; background:var(--bg); padding:0 10px; text-shadow:0 0 10px var(--violet); }
@@ -51,6 +54,12 @@
   .sec-head .eyebrow{ font-size:.7rem; letter-spacing:.34em; text-transform:uppercase; color:var(--cyan); margin-bottom:14px; }
   .sec-head h2{ font-family:"Cormorant Garamond",serif; font-weight:600; font-size:clamp(1.9rem,5vw,2.6rem); letter-spacing:.04em; color:#fff; text-shadow:0 0 20px rgba(167,139,250,0.4); }
   .sec-head p{ margin:12px auto 0; max-width:520px; color:var(--ink-dim); }
+  .guild-facts{ list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; max-width:760px; margin:0 auto 22px; padding:0; }
+  .guild-facts li{ background:var(--panel); border:1px solid var(--line-soft); border-radius:10px; padding:14px 16px; text-align:center; }
+  .guild-facts .gf-k{ display:block; font-size:.6rem; letter-spacing:.24em; text-transform:uppercase; color:var(--cyan); margin-bottom:6px; }
+  .guild-facts .gf-v{ font-size:.9rem; color:var(--ink); }
+  .guild-about{ max-width:640px; margin:0 auto 34px; text-align:center; color:var(--ink-dim); line-height:1.7; }
+  .guild-about strong{ color:var(--ink); font-weight:500; }
 
   /* raid progress */
   .raids{ display:grid; grid-template-columns:repeat(2,1fr); gap:14px; max-width:640px; margin:0 auto; align-items:start; }
