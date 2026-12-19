@@ -14,7 +14,7 @@ var seasons = [
 	{
 		id: "mn1",
 		label: "Midnight S1",
-		shot: true,
+		shot: { src: "images/screenshots/aotc-midnight.jpg", season: "Midnight, Season 1" },
 		raids: [
 			{
 				raid: "The Voidspire",
@@ -41,9 +41,11 @@ var seasons = [
 	{
 		id: "mn2",
 		label: "Midnight S2",
+		default: true,
+		shot: { src: "images/screenshots/aotc-midnight-s2.jpg", season: "Midnight, Season 2" },
 		raids: [
 			/* RIO drives the count/bar automatically; the per-boss states below are the
-         manual fallback and the expandable boss list (synced with RIO 2026-10-06). */
+         manual fallback and the expandable boss list (synced with RIO 2026-12-19). */
 			{
 				raid: "The Venomous Abyss",
 				rioKey: "the-venomous-abyss",
@@ -55,7 +57,7 @@ var seasons = [
 					{ name: "Sszorak", cleared: "heroic" },
 					{ name: "The Twin Fangs", cleared: "heroic" },
 					{ name: "The Coiled Altar", cleared: "heroic" },
-					{ name: "Ula'tek", cleared: "normal" },
+					{ name: "Ula'tek", cleared: "heroic" },
 				],
 			},
 			{
@@ -63,9 +65,34 @@ var seasons = [
 				rioKey: "the-tidebound-grotto",
 				bosses: [{ name: "Nymrissa Wavecaller", cleared: "none" }],
 			},
-			/* Patch 12.1.5 (Oct 13, 2026) single-boss raid. Add its `rioKey` once
-         Raider.IO lists it in the static data. */
-			{ raid: "The Unbinding of Kith'ix", bosses: [{ name: "Kith'ix", cleared: "none" }] },
+			/* Patch 12.1.5 (Oct 13, 2026) single-boss raid. */
+			{
+				raid: "The Unbinding of Kith'ix",
+				rioKey: "the-unbinding-of-kithix",
+				bosses: [{ name: "Kith'ix", cleared: "heroic" }],
+			},
+		],
+	},
+	{
+		/* Opens Feb 24, 2027 (EU). No shot yet, so the recruiting note shows instead. */
+		id: "mn3",
+		label: "Midnight S3",
+		raids: [
+			{
+				raid: "The Worldcore",
+				rioKey: "the-worldcore",
+				bosses: [
+					{ name: "Azhemoth", cleared: "none" },
+					{ name: "Keth'rezar, Oblivion's Grasp", cleared: "none" },
+					{ name: "Forgewatcher Eccutus", cleared: "none" },
+					{ name: "Vixilath", cleared: "none" },
+					{ name: "Gemellus Prime", cleared: "none" },
+					{ name: "The Oracle", cleared: "none" },
+					{ name: "Echo of Archaedas", cleared: "none" },
+					{ name: "Xal'atath", cleared: "none" },
+				],
+			},
+			{ raid: "The Gearhold", rioKey: "the-gearhold", bosses: [{ name: "Noctinaxx", cleared: "none" }] },
 		],
 	},
 ];
@@ -118,9 +145,13 @@ function summariseFor(rd, rioMap) {
 }
 var rioData = null,
 	activeSeason = null;
-/* Default to the current (latest) season. */
+/* Default to the season flagged `default: true`, else the latest one. */
 function defaultSeason() {
-	return seasons[seasons.length - 1];
+	return (
+		seasons.filter(function (sn) {
+			return sn.default;
+		})[0] || seasons[seasons.length - 1]
+	);
 }
 function renderRaids() {
 	var h = document.getElementById("midnight-raids"),
@@ -128,8 +159,16 @@ function renderRaids() {
 		cardSeq = 0;
 	h.innerHTML = "";
 	h.classList.toggle("single-raid", activeSeason.raids.length === 1);
-	document.getElementById("killshot").hidden = !activeSeason.shot;
-	document.getElementById("recruitNote").hidden = !!activeSeason.shot;
+	var shot = activeSeason.shot,
+		ks = document.getElementById("killshot");
+	ks.hidden = !shot;
+	document.getElementById("recruitNote").hidden = !!shot;
+	if (shot) {
+		var img = ks.querySelector("img");
+		img.src = shot.src;
+		img.alt = "Ravenguard — Ahead of the Curve, " + shot.season;
+		ks.querySelector("figcaption").innerHTML = 'Ahead of the Curve <span class="dim">&middot; ' + shot.season + "</span>";
+	}
 	activeSeason.raids.forEach(function (rd) {
 		var s = summariseFor(rd, rioData),
 			c = document.createElement("div"),
@@ -346,10 +385,10 @@ function fetchRio() {
 		}
 
 		if (subjectField) {
-			subjectField.value = "[Ravenguard Apply] " + name;
+			subjectField.value = "[Ravenguard Join] " + name;
 		}
 
-		setStatus("Sending application...", "");
+		setStatus("Sending...", "");
 		if (submitBtn) submitBtn.disabled = true;
 
 		var endpoint = form.getAttribute("action");
@@ -363,7 +402,7 @@ function fetchRio() {
 				if (!res.ok) throw new Error("submit_failed");
 				form.reset();
 				updateCounter();
-				setStatus("Application sent. Thank you - we will get back to you soon.", "ok");
+				setStatus("Got it! We'll send you a guild invite soon.", "ok");
 			})
 			.catch(function () {
 				setStatus("Could not send right now. Please try again in a moment.", "err");
